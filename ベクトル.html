@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+
+<meta
+name="viewport"
+content="width=device-width, initial-scale=1">
+
+<title>ベクトル学習システム Ver.6</title>
+
+<style>
+
+body{
+    font-family:sans-serif;
+    text-align:center;
+    margin:10px;
+}
+
+canvas{
+    width:95vw;
+    max-width:700px;
+    height:auto;
+    border:1px solid black;
+}
+
+input{
+    width:60px;
+    font-size:16px;
+}
+
+button{
+    font-size:16px;
+    padding:8px 12px;
+    margin:4px;
+}
+
+#info{
+    width:95%;
+    max-width:800px;
+    margin:auto;
+    text-align:left;
+    padding:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>ベクトル学習システム Ver.6</h2>
+
+<h3>ベクトルA</h3>
+
+(
+<input id="ax" value="3">
+,
+<input id="ay" value="2">
+)
+
+<h3>ベクトルB</h3>
+
+(
+<input id="bx" value="1">
+,
+<input id="by" value="4">
+)
+
+<h3>線形結合</h3>
+
+k=
+<input id="k" value="2">
+
+l=
+<input id="l" value="3">
+
+<br><br>
+
+<button onclick="drawBase()">
+ベクトル表示
+</button>
+
+<button onclick="showAdd()">
+A+B
+</button>
+
+<button onclick="showSub()">
+A-B
+</button>
+
+<button onclick="showLinear()">
+kA+lB
+</button>
+
+<br><br>
+
+<canvas
+id="graph"
+width="800"
+height="800">
+</canvas>
+
+<div id="info"></div>
+
+<script>
+
+const canvas =
+document.getElementById("graph");
+
+const ctx =
+canvas.getContext("2d");
+
+const centerX = 400;
+const centerY = 400;
+
+const scale = 50;
+
+function simplifyRoot(n){
+
+    let outside=1;
+    let inside=n;
+
+    for(let i=2;i*i<=inside;i++){
+
+        while(
+            inside%(i*i)===0
+        ){
+            outside*=i;
+            inside/=i*i;
+        }
+    }
+
+    if(inside===1){
+        return outside.toString();
+    }
+
+    if(outside===1){
+        return "√"+inside;
+    }
+
+    return outside+"√"+inside;
+}
+
+function drawAxes(){
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    ctx.strokeStyle="#dddddd";
+
+    for(let x=0;x<=800;x+=50){
+
+        ctx.beginPath();
+        ctx.moveTo(x,0);
+        ctx.lineTo(x,800);
+        ctx.stroke();
+    }
+
+    for(let y=0;y<=800;y+=50){
+
+        ctx.beginPath();
+        ctx.moveTo(0,y);
+        ctx.lineTo(800,y);
+        ctx.stroke();
+    }
+
+    ctx.strokeStyle="black";
+    ctx.lineWidth=2;
+
+    ctx.beginPath();
+
+    ctx.moveTo(0,centerY);
+    ctx.lineTo(800,centerY);
+
+    ctx.moveTo(centerX,0);
+    ctx.lineTo(centerX,800);
+
+    ctx.stroke();
+
+    for(let i=-8;i<=8;i++){
+
+        if(i===0) continue;
+
+        let x=
+        centerX+i*scale;
+
+        let y=
+        centerY-i*scale;
+
+        ctx.fillText(
+            i,
+            x-5,
+            centerY+18
+        );
+
+        ctx.fillText(
+            i,
+            centerX-25,
+            y+5
+        );
+    }
+}
+
+function drawArrow(
+x1,y1,x2,y2,color){
+
+    const head=12;
+
+    let dx=x2-x1;
+    let dy=y2-y1;
+
+    let angle=
+    Math.atan2(dy,dx);
+
+    ctx.beginPath();
+
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x2,y2);
+
+    ctx.strokeStyle=color;
+    ctx.lineWidth=3;
+
+    ctx.stroke();
+
+    ctx.beginPath();
+
+    ctx.moveTo(x2,y2);
+
+    ctx.lineTo(
+        x2-head*Math.cos(angle-Math.PI/6),
+        y2-head*Math.sin(angle-Math.PI/6)
+    );
+
+    ctx.lineTo(
+        x2-head*Math.cos(angle+Math.PI/6),
+        y2-head*Math.sin(angle+Math.PI/6)
+    );
+
+    ctx.closePath();
+
+    ctx.fillStyle=color;
+    ctx.fill();
+}
+
+function getValues(){
+
+    return{
+
+        ax:Number(document.getElementById("ax").value),
+        ay:Number(document.getElementById("ay").value),
+
+        bx:Number(document.getElementById("bx").value),
+        by:Number(document.getElementById("by").value),
+
+        k:Number(document.getElementById("k").value),
+        l:Number(document.getElementById("l").value)
+
+    };
+}
+
+function updateInfo(){
+
+    const v=getValues();
+
+    let lenA2=
+    v.ax*v.ax+v.ay*v.ay;
+
+    let lenB2=
+    v.bx*v.bx+v.by*v.by;
+
+    let dot=
+    v.ax*v.bx+v.ay*v.by;
+
+    let thetaRad=
+    Math.acos(
+        dot/
+        (
+            Math.sqrt(lenA2)
+            *
+            Math.sqrt(lenB2)
+        )
+    );
+
+    let thetaDeg=
+    thetaRad*180/Math.PI;
+
+    let parallel=
+    v.ax*v.by-v.ay*v.bx===0;
+
+    let perpendicular=
+    dot===0;
+
+    document.getElementById("info").innerHTML=
+
+    `
+    <h3>解析結果</h3>
+
+    |A| = ${simplifyRoot(lenA2)}
+
+    <br><br>
+
+    |B| = ${simplifyRoot(lenB2)}
+
+    <hr>
+
+    A・B = ${dot}
+
+    <hr>
+
+    θ ≒ ${thetaRad.toFixed(3)} rad
+
+    <br>
+
+    (${thetaDeg.toFixed(2)}°)
+
+    <hr>
+
+    平行：
+    ${parallel ? "〇" : "×"}
+
+    <br><br>
+
+    垂直：
+    ${perpendicular ? "〇" : "×"}
+    `;
+}
+
+function drawBase(){
+
+    drawAxes();
+
+    const v=getValues();
+
+    drawArrow(
+        centerX,
+        centerY,
+        centerX+v.ax*scale,
+        centerY-v.ay*scale,
+        "blue"
+    );
+
+    drawArrow(
+        centerX,
+        centerY,
+        centerX+v.bx*scale,
+        centerY-v.by*scale,
+        "red"
+    );
+
+    updateInfo();
+}
+
+function showAdd(){
+
+    drawBase();
+
+    const v=getValues();
+
+    let x=v.ax+v.bx;
+    let y=v.ay+v.by;
+
+    drawArrow(
+        centerX,
+        centerY,
+        centerX+x*scale,
+        centerY-y*scale,
+        "orange"
+    );
+
+    document.getElementById("info").innerHTML +=
+
+    `<hr><b>A+B=(${x},${y})</b>`;
+}
+
+function showSub(){
+
+    drawBase();
+
+    const v=getValues();
+
+    let x=v.ax-v.bx;
+    let y=v.ay-v.by;
+
+    drawArrow(
+        centerX,
+        centerY,
+        centerX+x*scale,
+        centerY-y*scale,
+        "orange"
+    );
+
+    document.getElementById("info").innerHTML +=
+
+    `<hr><b>A-B=(${x},${y})</b>`;
+}
+
+function showLinear(){
+
+    drawBase();
+
+    const v=getValues();
+
+    let x=
+    v.k*v.ax+
+    v.l*v.bx;
+
+    let y=
+    v.k*v.ay+
+    v.l*v.by;
+
+    drawArrow(
+        centerX,
+        centerY,
+        centerX+x*scale,
+        centerY-y*scale,
+        "orange"
+    );
+
+    document.getElementById("info").innerHTML +=
+
+    `
+    <hr>
+
+    <b>
+
+    ${v.k}A+${v.l}B
+
+    =
+
+    (${x},${y})
+
+    </b>
+    `;
+}
+
+drawBase();
+
+</script>
+
+</body>
+</html>
